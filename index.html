@@ -2715,8 +2715,25 @@
       otpInput.focus();
     };
 
-    const concluirCadastro = async () => {
-      const { resposta, data } = await chamarApi("/api/cadastro", payloadAtual);
+    const extrasLead = (captchaToken) => {
+      const utmUrl = new URLSearchParams(window.location.search);
+      return {
+        captcha_token: captchaToken || "",
+        landing_page_url: window.location.href,
+        referrer: document.referrer || "",
+        utm_source: campanhaAtual.source || utmUrl.get("utm_source") || "",
+        utm_medium: campanhaAtual.medium || utmUrl.get("utm_medium") || "",
+        utm_campaign: campanhaAtual.campaign || utmUrl.get("utm_campaign") || "",
+        utm_term: campanhaAtual.term || utmUrl.get("utm_term") || "",
+        utm_content: campanhaAtual.content || utmUrl.get("utm_content") || ""
+      };
+    };
+
+    const concluirCadastro = async (captchaToken) => {
+      const { resposta, data } = await chamarApi("/api/cadastro", {
+        ...payloadAtual,
+        ...extrasLead(captchaToken)
+      });
       if (data.existe) {
         mostrarExistente(data.message, data.campos);
         return;
@@ -2848,25 +2865,9 @@
           mostrarStatus("error", data.message || "Código inválido. Você pode reenviar ou voltar ao formulário.");
           return;
         }
-        validarOtpBtn.textContent = "Salvando seus dados...";
-        const captchaLead = await obterCaptcha("lead");
-        const utmUrl = new URLSearchParams(window.location.search);
-        const lead = await chamarApi("/api/lead", {
-          ...payloadAtual,
-          captcha_token: captchaLead,
-          landing_page_url: window.location.href,
-          referrer: document.referrer || "",
-          utm_source: campanhaAtual.source || utmUrl.get("utm_source") || "",
-          utm_medium: campanhaAtual.medium || utmUrl.get("utm_medium") || "",
-          utm_campaign: campanhaAtual.campaign || utmUrl.get("utm_campaign") || "",
-          utm_term: campanhaAtual.term || utmUrl.get("utm_term") || "",
-          utm_content: campanhaAtual.content || utmUrl.get("utm_content") || ""
-        });
-        if (!lead.resposta.ok || !lead.data.ok) {
-          throw new Error(lead.data.message || "Não foi possível gravar o lead.");
-        }
         validarOtpBtn.textContent = "Criando cadastro...";
-        await concluirCadastro();
+        const captchaLead = await obterCaptcha("lead");
+        await concluirCadastro(captchaLead);
       } catch (erro) {
         mostrarStatus("error", erro.message || "Não foi possível validar o código.");
       } finally {

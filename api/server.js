@@ -1033,6 +1033,11 @@ const montarLeadIndico = (dados, captchaToken, extras = {}) => {
     const valor = String(extras[campo] || "").trim();
     if (valor) lead[campo] = valor;
   });
+  const codigoGera = String(extras.seller_code || extras.codigo || "").trim();
+  if (codigoGera) {
+    lead.seller_code = codigoGera;
+    lead.product_interest = codigoGera;
+  }
   return lead;
 };
 
@@ -1397,6 +1402,27 @@ app.post("/api/cadastro", async (req, res) => {
     }
     emailsVerificados.delete(validacao.dados.email);
 
+    let leadIndico = false;
+    const captchaLead = String(req.body?.captcha_token || "").trim();
+    if (captchaLead && INDICO_API_BASE && INDICO_DB_ID) {
+      try {
+        await enviarLeadIndico(req, validacao.dados, captchaLead, {
+          landing_page_url: String(req.body?.landing_page_url || "").trim(),
+          referrer: String(req.body?.referrer || "").trim(),
+          utm_source: req.body?.utm_source,
+          utm_medium: req.body?.utm_medium,
+          utm_campaign: req.body?.utm_campaign,
+          utm_term: req.body?.utm_term,
+          utm_content: req.body?.utm_content,
+          seller_code: codigoFinal
+        });
+        leadIndico = true;
+        console.log("[cadastro] codigo gravado na Indico", codigoFinal || "-");
+      } catch (erroLead) {
+        console.warn("[cadastro] Indico nao gravou o codigo", String(erroLead.message || "").slice(0, 160));
+      }
+    }
+
     const message = !senhaDefinida
       ? "Cadastro criado, mas a senha ainda não entrou no Escritório Virtual. Use Esqueci senha com este e-mail."
       : emailEnviado
@@ -1410,6 +1436,7 @@ app.post("/api/cadastro", async (req, res) => {
       senha,
       codigo: codigoFinal,
       senhaDefinida,
+      leadIndico,
       emailEnviado,
       emailErro,
       dinamizeWebhookHost: hostWebhookDinamize(),
