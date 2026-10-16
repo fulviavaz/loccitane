@@ -2171,14 +2171,71 @@
       eventosGa.add(nome);
       rastrear(nome, params);
     };
+    const camposFocados = new Set();
+    let ultimoFoco = "";
+    let ultimoPreenchido = "";
+    const nomeDoCampo = (el) => el?.name || String(el?.id || "").replace(/^lead-/, "") || "";
+    const campoPreenchido = (el) => {
+      if (!el) return false;
+      if (el.type === "checkbox" || el.type === "radio") return el.checked;
+      return String(el.value || "").trim() !== "";
+    };
+    const camposDoFormulario = () => [...form.querySelectorAll("input, select, textarea")].filter((el) => {
+      const nome = nomeDoCampo(el);
+      return nome && nome !== "autorizo_divulgacao" && nome !== "receber_informativos";
+    });
+    const progressoFormulario = () => {
+      const passo = form.dataset.step || "dados";
+      if (passo === "codigo") return "otp";
+      if (passo === "existe") return "ja_cadastrado";
+      if (passo === "sucesso") return "sucesso";
+      let ultimo = "inicio";
+      camposDoFormulario().forEach((el) => {
+        if (campoPreenchido(el)) ultimo = nomeDoCampo(el);
+      });
+      return ultimo;
+    };
+    const diagnosticoFormulario = () => ({
+      form_id: "cadastro_revendedora",
+      form_step: form.dataset.step || "dados",
+      form_progress: progressoFormulario(),
+      form_last_field: ultimoFoco,
+      form_last_filled: ultimoPreenchido,
+      form_fields_filled: camposDoFormulario().filter(campoPreenchido).length
+    });
     const marcarFormularioIniciado = () => rastrearUmaVez("form_start", { form_id: "cadastro_revendedora" });
-    form.addEventListener("input", marcarFormularioIniciado);
-    form.addEventListener("change", marcarFormularioIniciado);
+    const marcarCampo = (el, preencheu) => {
+      const campo = nomeDoCampo(el);
+      if (!campo) return;
+      if (preencheu && campoPreenchido(el)) ultimoPreenchido = campo;
+      else if (!preencheu) {
+        ultimoFoco = campo;
+        marcarFormularioIniciado();
+        if (camposFocados.has(campo)) return;
+        camposFocados.add(campo);
+        rastrear("form_field_focus", {
+          form_id: "cadastro_revendedora",
+          form_field: campo,
+          form_step: form.dataset.step || "dados"
+        });
+      }
+    };
+    form.addEventListener("focusin", (event) => {
+      const el = event.target;
+      if (el.matches("input, select, textarea")) marcarCampo(el, false);
+    });
+    form.addEventListener("input", (event) => {
+      marcarFormularioIniciado();
+      if (event.target.matches("input, select, textarea")) marcarCampo(event.target, true);
+    });
+    form.addEventListener("change", (event) => {
+      marcarFormularioIniciado();
+      if (event.target.matches("input, select, textarea")) marcarCampo(event.target, true);
+    });
     window.addEventListener("pagehide", () => {
       if (!eventosGa.has("form_start") || eventosGa.has("form_complete") || eventosGa.has("form_already_registered")) return;
       rastrear("form_abandon", {
-        form_id: "cadastro_revendedora",
-        form_step: form.dataset.step || "dados",
+        ...diagnosticoFormulario(),
         transport_type: "beacon"
       });
     });
