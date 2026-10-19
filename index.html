@@ -2175,6 +2175,30 @@
     let ultimoFoco = "";
     let ultimoPreenchido = "";
     const nomeDoCampo = (el) => el?.name || String(el?.id || "").replace(/^lead-/, "") || "";
+    const rotulosCampo = {
+      nome: "Nome",
+      email: "E-mail",
+      email_confirmacao: "Confirme o e-mail",
+      cpf: "CPF",
+      telefone: "WhatsApp",
+      nascimento: "Data de nascimento",
+      genero: "Gênero",
+      cep: "CEP",
+      uf: "UF",
+      logradouro: "Logradouro",
+      numero: "Número",
+      complemento: "Complemento",
+      bairro: "Bairro",
+      cidade: "Cidade",
+      referencia: "Ponto de referência",
+      aceite_termos: "Termos",
+      codigo: "Código OTP",
+      inicio: "Início",
+      otp: "Código OTP",
+      ja_cadastrado: "Já cadastrada",
+      sucesso: "Cadastro concluído"
+    };
+    const rotuloCampo = (campo) => rotulosCampo[campo] || campo;
     const campoPreenchido = (el) => {
       if (!el) return false;
       if (el.type === "checkbox" || el.type === "radio") return el.checked;
@@ -2195,14 +2219,18 @@
       });
       return ultimo;
     };
-    const diagnosticoFormulario = () => ({
-      form_id: "cadastro_revendedora",
-      form_step: form.dataset.step || "dados",
-      form_progress: progressoFormulario(),
-      form_last_field: ultimoFoco,
-      form_last_filled: ultimoPreenchido,
-      form_fields_filled: camposDoFormulario().filter(campoPreenchido).length
-    });
+    const diagnosticoFormulario = () => {
+      const progresso = progressoFormulario();
+      return {
+        form_id: "cadastro_revendedora",
+        form_step: form.dataset.step || "dados",
+        form_progress: rotuloCampo(progresso),
+        form_last_field: rotuloCampo(ultimoFoco),
+        form_last_filled: rotuloCampo(ultimoPreenchido),
+        form_field: rotuloCampo(ultimoFoco || progresso),
+        form_fields_filled: camposDoFormulario().filter(campoPreenchido).length
+      };
+    };
     const marcarFormularioIniciado = () => rastrearUmaVez("form_start", { form_id: "cadastro_revendedora" });
     const marcarCampo = (el, preencheu) => {
       const campo = nomeDoCampo(el);
@@ -2215,7 +2243,7 @@
         camposFocados.add(campo);
         rastrear("form_field_focus", {
           form_id: "cadastro_revendedora",
-          form_field: campo,
+          form_field: rotuloCampo(campo),
           form_step: form.dataset.step || "dados"
         });
       }
