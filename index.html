@@ -668,6 +668,15 @@
       overflow-wrap: anywhere;
     }
     .form__field-msg.is-visible { display: block; }
+    .form__field-hint {
+      display: none;
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0;
+      line-height: 1.35;
+      color: var(--muted);
+    }
+    .form__field-hint.is-visible { display: block; }
     .form select {
       appearance: none;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236E564A' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
@@ -1704,6 +1713,7 @@
               <p class="form__sep">Endereço de entrega</p>
               <label>CEP
                 <input id="lead-cep" type="text" name="cep" required inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" />
+                <span class="form__field-hint" id="lead-cep-hint">Este CEP vale para a cidade inteira. Informe a rua e o bairro.</span>
               </label>
               <label for="lead-uf">UF
                 <select id="lead-uf" name="uf" required autocomplete="address-level1">
@@ -2483,6 +2493,12 @@
 
     let cepNaoEncontrado = false;
     let ultimoCepBuscado = "";
+    const cepHint = document.getElementById("lead-cep-hint");
+
+    const mostrarHintCepGeral = (visivel) => {
+      if (!cepHint) return;
+      cepHint.classList.toggle("is-visible", Boolean(visivel));
+    };
 
     const validarCep = () => {
       const numeros = soDigitos(cepInput.value);
@@ -2494,7 +2510,7 @@
         cepInput.setCustomValidity("Confira o CEP: são 8 números.");
         return;
       }
-      cepInput.setCustomValidity(cepNaoEncontrado ? "CEP não encontrado. Confira o número ou preencha o endereço à mão." : "");
+      cepInput.setCustomValidity(cepNaoEncontrado ? "Não encontramos esse CEP. Busque o número certo nos Correios: não existe endereço sem CEP, e ele pode ter mudado." : "");
     };
 
     const buscarCep = async () => {
@@ -2506,6 +2522,7 @@
         const dados = await resposta.json();
         cepNaoEncontrado = Boolean(dados.erro);
         if (cepNaoEncontrado) {
+          mostrarHintCepGeral(false);
           validarCep();
           cepInput.reportValidity();
           return;
@@ -2514,11 +2531,13 @@
         if (dados.bairro) bairroInput.value = dados.bairro;
         if (dados.localidade) cidadeInput.value = dados.localidade;
         if (dados.uf) ufInput.value = dados.uf;
+        mostrarHintCepGeral(!dados.logradouro);
         validarCep();
         if (!numeroInput.value) numeroInput.focus({ preventScroll: true });
       } catch {
         cepNaoEncontrado = false;
         ultimoCepBuscado = "";
+        mostrarHintCepGeral(false);
         validarCep();
       }
     };
@@ -2527,6 +2546,7 @@
       cepInput.value = mascararCep(cepInput.value);
       cepNaoEncontrado = false;
       cepInput.setCustomValidity("");
+      if (soDigitos(cepInput.value).length < 8) mostrarHintCepGeral(false);
       if (soDigitos(cepInput.value).length === 8) buscarCep();
     });
     cepInput.addEventListener("blur", () => {

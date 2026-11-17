@@ -102,10 +102,10 @@ const mensagemAmigavel = (bruta, status) => {
     return "Este CPF ou e-mail já está cadastrado. Tente entrar no Escritório Virtual.";
   }
   if (/cep|zip\s*code|zipcode|postal/.test(texto)) {
-    return "Não encontramos esse CEP. Confira os números e tente de novo.";
+    return "Não encontramos esse CEP. Busque o número certo nos Correios: não existe endereço sem CEP, e ele pode ter mudado.";
   }
   if (/logradouro/.test(texto) && /preench/.test(texto)) {
-    return "Não encontramos esse logradouro na Gera. Confira o CEP e o nome da rua.";
+    return "Não encontramos essa rua nesse CEP. Confira o número nos Correios e informe o CEP e a rua de novo.";
   }
   if (/cpf|document|maindocument/.test(texto)) {
     return "Confira o CPF. Os números não foram aceitos.";
@@ -282,23 +282,24 @@ const listarEstruturas = (corpo) => {
   return corpo && typeof corpo === "object" ? [corpo] : [];
 };
 
+const ehLogradouro = (item) => (
+  Number(item?.level?.code) === 4
+  || /logradouro/i.test(String(item?.level?.name || ""))
+);
+
 const escolherCodigoLogradouro = (corpo, logradouro) => {
-  const itens = listarEstruturas(corpo);
-  const folhas = itens.filter((item) => (
-    item?.isLeaf
-    || Number(item?.level?.code) === 4
-    || /logradouro/i.test(String(item?.level?.name || ""))
-  ));
-  const candidatos = folhas.length ? folhas : itens;
+  const ruas = listarEstruturas(corpo).filter(ehLogradouro);
+  if (!ruas.length) return "";
   const alvo = normalizarTexto(logradouro);
   const porNome = alvo
-    ? candidatos.find((item) => {
+    ? ruas.find((item) => {
       const nome = normalizarTexto(item?.name);
       return nome && (nome === alvo || nome.includes(alvo) || alvo.includes(nome));
     })
     : null;
-  const escolhido = porNome || folhas[0] || itens.find((item) => item?.isLeaf) || itens[itens.length - 1];
-  const codigo = escolhido?.code ?? escolhido?.geographicStructureCode ?? escolhido?.id;
+  const escolhido = porNome || (ruas.length === 1 ? ruas[0] : null);
+  if (!escolhido) return "";
+  const codigo = escolhido.code ?? escolhido.geographicStructureCode ?? escolhido.id;
   return codigo === undefined || codigo === null || codigo === "" ? "" : String(codigo);
 };
 
