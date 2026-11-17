@@ -1425,9 +1425,7 @@ app.post("/api/cadastro", async (req, res) => {
 
     const message = !senhaDefinida
       ? "Cadastro criado, mas a senha ainda não entrou no Escritório Virtual. Use Esqueci senha com este e-mail."
-      : emailEnviado
-        ? "Cadastro criado. Enviamos a senha para este e-mail. O usuário é o e-mail."
-        : "Cadastro criado. Guarde usuário e senha. O e-mail da Dinamize ainda não confirmou o envio.";
+      : "Cadastro criado. Enviamos um e-mail com seus dados de acesso. O usuário é o e-mail.";
 
     return res.json({
       ok: true,
