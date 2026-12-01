@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Transforme Brasilidade em renda extra — Revenda L'Occitane au Brésil</title>
   <meta name="description" content="Seja uma revendedora L'Occitane au Brésil. Venda pelo preço da revista e fique com até 35% de renda extra em cada venda, com pagamento em até 10x e uma líder para te apoiar pelo WhatsApp." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="apple-touch-icon" href="assets/favicon.png" />
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-MXZ98BC3JS"></script>
   <script>
@@ -2917,7 +2919,18 @@
         const captchaLead = await obterCaptcha("lead");
         await concluirCadastro(captchaLead);
       } catch (erro) {
-        mostrarStatus("error", erro.message || "Não foi possível validar o código.");
+        const mensagem = erro.message || "Não foi possível validar o código.";
+        if (/cep|rua|logradouro|correio/i.test(mensagem)) {
+          irParaPasso("dados", {
+            titulo: "Cadastro grátis",
+            intro: "Leva menos de 2 minutos. Depois é só escolher os produtos e vender."
+          });
+          mostrarStatus("error", mensagem);
+          cepInput.scrollIntoView({ behavior: "smooth", block: "center" });
+          cepInput.focus({ preventScroll: true });
+        } else {
+          mostrarStatus("error", mensagem);
+        }
       } finally {
         if (form.dataset.step !== "sucesso") {
           validarOtpBtn.disabled = false;

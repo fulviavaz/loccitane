@@ -105,7 +105,7 @@ const mensagemAmigavel = (bruta, status) => {
     return "Não encontramos esse CEP. Busque o número certo nos Correios: não existe endereço sem CEP, e ele pode ter mudado.";
   }
   if (/logradouro/.test(texto) && /preench/.test(texto)) {
-    return "Não encontramos essa rua nesse CEP. Confira o número nos Correios e informe o CEP e a rua de novo.";
+    return "A Gera não tem essa rua cadastrada para esse CEP. Se for o CEP único da cidade, a rua precisa existir na base da Gera. Confira também nos Correios se o número mudou.";
   }
   if (/cpf|document|maindocument/.test(texto)) {
     return "Confira o CPF. Os números não foram aceitos.";
@@ -1346,6 +1346,7 @@ app.post("/api/cadastro", async (req, res) => {
     );
     if (!resposta.ok) {
       const bruta = extrairMensagem(corpo);
+      console.warn("[cadastro] recusa", resposta.status, String(bruta).slice(0, 240));
       const existe = /already|exist|duplicate|já cadastr|ja cadastr|em uso/i.test(bruta);
       return res.status(existe ? 409 : (resposta.status === 401 ? 502 : resposta.status)).json({
         ok: false,
